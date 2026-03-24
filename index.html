@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Randall Rolodex</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream:#F5F0E8; --ink:#1A1208; --brass:#B8860B; --brass-light:#D4A017;
+    --rust:#8B3A1A; --sage:#4A5E4A; --card-bg:#FDFAF4; --border:#D4C9A8;
+    --shadow:rgba(26,18,8,0.12);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--cream);font-family:'DM Sans',sans-serif;color:var(--ink);min-height:100vh;}
+  body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:1000;opacity:0.4;}
+
+  header{background:var(--ink);padding:0 2rem;display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid var(--brass);position:sticky;top:0;z-index:200;min-height:70px;}
+  .logo{display:flex;align-items:baseline;gap:0.6rem;cursor:pointer;}
+  .logo-r{font-family:'Playfair Display',serif;font-size:2rem;font-weight:900;color:var(--brass);line-height:1;}
+  .logo-text{font-family:'Playfair Display',serif;font-size:1rem;font-weight:400;color:var(--cream);letter-spacing:0.15em;text-transform:uppercase;}
+  .btn-login{background:var(--brass);color:var(--ink);border:none;padding:0.5rem 1.2rem;font-family:'DM Sans',sans-serif;font-size:0.85rem;font-weight:500;cursor:pointer;letter-spacing:0.05em;transition:background 0.2s;}
+  .btn-login:hover{background:var(--brass-light);}
+
+  .page{display:none;} .page.active{display:block;}
+  @keyframes fadeDown{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+  /* ── DIRECTORY ── */
+  .hero{background:linear-gradient(135deg,var(--ink) 0%,#2C1F0A 100%);padding:3rem 2rem 2.5rem;text-align:center;border-bottom:2px solid var(--brass);animation:fadeDown 0.6s ease both;}
+  .hero h1{font-family:'Playfair Display',serif;font-size:clamp(2rem,5vw,3.5rem);font-weight:900;color:var(--cream);line-height:1.1;}
+  .hero h1 span{color:var(--brass);}
+  .hero p{margin-top:0.75rem;color:#A89878;font-size:1rem;font-weight:300;letter-spacing:0.08em;text-transform:uppercase;}
+  .stats-bar{display:flex;justify-content:center;gap:3rem;padding:1rem 2rem;background:var(--card-bg);border-bottom:1px solid var(--border);}
+  .stat{text-align:center;}
+  .stat-num{font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:700;color:var(--brass);}
+  .stat-label{font-size:0.7rem;text-transform:uppercase;letter-spacing:0.1em;color:#7A6A50;}
+  .controls{max-width:900px;margin:2rem auto 1.5rem;padding:0 1.5rem;display:flex;gap:1rem;flex-wrap:wrap;}
+  .search-wrap{flex:1;min-width:200px;position:relative;}
+  .search-icon{position:absolute;left:0.9rem;top:50%;transform:translateY(-50%);color:#9A8A6A;}
+  .search-input{width:100%;padding:0.7rem 0.9rem 0.7rem 2.4rem;border:1.5px solid var(--border);background:var(--card-bg);font-family:'DM Sans',sans-serif;font-size:0.9rem;color:var(--ink);outline:none;transition:border-color 0.2s;}
+  .search-input:focus{border-color:var(--brass);}
+  .search-input::placeholder{color:#B0A080;}
+  .filter-select{padding:0.7rem 1rem;border:1.5px solid var(--border);background:var(--card-bg);font-family:'DM Sans',sans-serif;font-size:0.9rem;color:var(--ink);outline:none;cursor:pointer;}
+  .filter-select:focus{border-color:var(--brass);}
+  .grid{max-width:900px;margin:0 auto 3rem;padding:0 1.5rem;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1.25rem;}
+
+  /* ── CARDS ── */
+  .card{background:var(--card-bg);border:1px solid var(--border);padding:1.5rem;position:relative;transition:transform 0.2s,box-shadow 0.2s,border-color 0.2s;animation:fadeUp 0.4s ease both;opacity:0;}
+  .card:hover{transform:translateY(-3px);box-shadow:0 8px 24px var(--shadow);border-color:var(--brass);}
+  .card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+  .card[data-industry="Finance"]::before{background:var(--brass);}
+  .card[data-industry="Healthcare"]::before{background:var(--sage);}
+  .card[data-industry="Technology"]::before{background:#2A6496;}
+  .card[data-industry="Law"]::before{background:var(--rust);}
+  .card[data-industry="Engineering"]::before{background:#5A4A7A;}
+  .card[data-industry="Media"]::before{background:#8B6914;}
+  .card-header{display:flex;align-items:flex-start;gap:0.9rem;margin-bottom:0.9rem;}
+  .avatar{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-size:1.1rem;font-weight:700;color:var(--card-bg);flex-shrink:0;overflow:hidden;}
+  .avatar img{width:100%;height:100%;object-fit:cover;}
+  .card-name{font-family:'Playfair Display',serif;font-size:1.05rem;font-weight:700;line-height:1.2;}
+  .card-role{font-size:0.78rem;color:#7A6A50;margin-top:0.15rem;}
+  .card-industry{display:inline-block;font-size:0.68rem;text-transform:uppercase;letter-spacing:0.1em;font-weight:500;padding:0.2rem 0.6rem;margin-bottom:0.75rem;border:1px solid currentColor;}
+  .card[data-industry="Finance"] .card-industry{color:var(--brass);}
+  .card[data-industry="Healthcare"] .card-industry{color:var(--sage);}
+  .card[data-industry="Technology"] .card-industry{color:#2A6496;}
+  .card[data-industry="Law"] .card-industry{color:var(--rust);}
+  .card[data-industry="Engineering"] .card-industry{color:#5A4A7A;}
+  .card[data-industry="Media"] .card-industry{color:#8B6914;}
+  .card-location{font-size:0.78rem;color:#9A8A6A;margin-bottom:0.75rem;}
+  .skills-wrap{display:flex;flex-wrap:wrap;gap:0.4rem;margin-bottom:1rem;}
+  .skill-tag{font-size:0.68rem;background:rgba(184,134,11,0.1);color:#6A5000;padding:0.2rem 0.5rem;border-radius:2px;font-weight:500;}
+  .card-media-flags{display:flex;gap:0.5rem;margin-bottom:0.6rem;flex-wrap:wrap;}
+  .media-flag{font-size:0.7rem;color:#8B6914;background:rgba(139,105,20,0.08);padding:0.15rem 0.5rem;border-radius:2px;}
+  .card-footer{display:flex;gap:0.6rem;border-top:1px solid var(--border);padding-top:0.9rem;margin-top:0.5rem;}
+  .btn-view{flex:1;background:var(--ink);color:var(--cream);border:none;padding:0.5rem 0.75rem;font-family:'DM Sans',sans-serif;font-size:0.75rem;font-weight:500;cursor:pointer;letter-spacing:0.04em;transition:background 0.2s;}
+  .btn-view:hover{background:var(--brass);color:var(--ink);}
+  .btn-intro-sm{background:transparent;color:var(--ink);border:1px solid var(--border);padding:0.5rem 0.75rem;font-family:'DM Sans',sans-serif;font-size:0.75rem;cursor:pointer;transition:border-color 0.2s;}
+  .btn-intro-sm:hover{border-color:var(--ink);}
+  .empty{grid-column:1/-1;text-align:center;padding:3rem;color:#9A8A6A;font-family:'Playfair Display',serif;font-style:italic;font-size:1.1rem;}
+
+  /* ── PROFILE PAGE ── */
+  .profile-page{max-width:860px;margin:0 auto;padding:2rem 1.5rem 4rem;animation:fadeUp 0.4s ease;}
+  .back-btn{display:inline-flex;align-items:center;gap:0.5rem;font-size:0.8rem;text-transform:uppercase;letter-spacing:0.1em;color:#7A6A50;cursor:pointer;margin-bottom:2rem;border:none;background:none;font-family:'DM Sans',sans-serif;transition:color 0.2s;}
+  .back-btn:hover{color:var(--ink);}
+  .profile-hero{display:flex;gap:2rem;align-items:flex-start;margin-bottom:2.5rem;flex-wrap:wrap;}
+  .profile-avatar{width:110px;height:110px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-size:2.5rem;font-weight:700;color:var(--card-bg);overflow:hidden;border:3px solid var(--border);flex-shrink:0;}
+  .profile-avatar img{width:100%;height:100%;object-fit:cover;}
+  .profile-info{flex:1;min-width:220px;}
+  .profile-name{font-family:'Playfair Display',serif;font-size:2rem;font-weight:900;line-height:1.1;margin-bottom:0.3rem;}
+  .profile-role-line{font-size:0.95rem;color:#7A6A50;margin-bottom:0.75rem;}
+  .profile-industry-badge{display:inline-block;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.12em;font-weight:500;padding:0.25rem 0.75rem;border:1px solid currentColor;margin-bottom:1rem;}
+  .profile-meta{display:flex;flex-wrap:wrap;gap:1rem;font-size:0.82rem;color:#7A6A50;margin-bottom:1rem;}
+  .profile-ext-link{display:inline-flex;align-items:center;gap:0.4rem;font-size:0.82rem;color:var(--brass);text-decoration:none;border-bottom:1px solid transparent;transition:border-color 0.2s;}
+  .profile-ext-link:hover{border-color:var(--brass);}
+  .profile-actions{display:flex;gap:0.75rem;margin-top:1.25rem;flex-wrap:wrap;}
+  .btn-action-primary{background:var(--ink);color:var(--cream);border:none;padding:0.65rem 1.25rem;font-family:'DM Sans',sans-serif;font-size:0.85rem;font-weight:500;cursor:pointer;transition:background 0.2s;}
+  .btn-action-primary:hover{background:var(--brass);color:var(--ink);}
+  .btn-action-secondary{background:transparent;color:var(--ink);border:1.5px solid var(--border);padding:0.65rem 1.25rem;font-family:'DM Sans',sans-serif;font-size:0.85rem;cursor:pointer;transition:border-color 0.2s;}
+  .btn-action-secondary:hover{border-color:var(--ink);}
+  .profile-divider{border:none;border-top:1px solid var(--border);margin:2rem 0;}
+  .section-label{font-size:0.68rem;text-transform:uppercase;letter-spacing:0.14em;color:#9A8A6A;font-weight:500;margin-bottom:0.75rem;}
+  .profile-bio{font-size:0.95rem;line-height:1.7;color:#3A2A14;max-width:640px;margin-bottom:2rem;}
+  .profile-skills-wrap{display:flex;flex-wrap:wrap;gap:0.5rem;margin-bottom:2rem;}
+  .profile-skill-tag{font-size:0.78rem;background:rgba(184,134,11,0.1);color:#6A5000;padding:0.3rem 0.75rem;border-radius:2px;font-weight:500;}
+
+  /* ── VIDEO SECTION ── */
+  .video-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1.25rem;margin-top:0.75rem;}
+
+  .video-card{background:var(--card-bg);border:1px solid var(--border);overflow:hidden;transition:box-shadow 0.2s,border-color 0.2s;}
+  .video-card:hover{box-shadow:0 6px 20px var(--shadow);border-color:var(--brass);}
+
+  /* YouTube/Vimeo embed wrapper */
+  .video-embed-wrap{position:relative;width:100%;padding-top:56.25%;background:#111;}
+  .video-embed-wrap iframe{position:absolute;inset:0;width:100%;height:100%;border:none;}
+
+  /* Uploaded video */
+  .video-upload-wrap{position:relative;width:100%;background:#111;}
+  .video-upload-wrap video{width:100%;display:block;max-height:200px;object-fit:cover;}
+
+  /* Play overlay for uploaded video thumbnail */
+  .video-thumb-wrap{position:relative;cursor:pointer;width:100%;}
+  .video-thumb-wrap img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover;}
+  .play-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(26,18,8,0.35);transition:background 0.2s;}
+  .video-thumb-wrap:hover .play-overlay{background:rgba(26,18,8,0.55);}
+  .play-btn{width:52px;height:52px;border-radius:50%;background:rgba(184,134,11,0.9);display:flex;align-items:center;justify-content:center;transition:transform 0.2s;}
+  .video-thumb-wrap:hover .play-btn{transform:scale(1.1);}
+  .play-icon{width:0;height:0;border-style:solid;border-width:10px 0 10px 18px;border-color:transparent transparent transparent #1A1208;margin-left:3px;}
+
+  .video-meta{padding:0.75rem 1rem;}
+  .video-title{font-family:'Playfair Display',serif;font-size:0.92rem;font-weight:700;margin-bottom:0.2rem;line-height:1.3;}
+  .video-desc{font-size:0.75rem;color:#7A6A50;line-height:1.5;}
+  .video-source-badge{display:inline-block;font-size:0.62rem;text-transform:uppercase;letter-spacing:0.1em;font-weight:500;padding:0.15rem 0.45rem;margin-top:0.4rem;border:1px solid currentColor;}
+  .badge-youtube{color:#C00;}
+  .badge-vimeo{color:#1AB7EA;}
+  .badge-upload{color:var(--sage);}
+
+  .no-media-box{background:#EDE6D4;border:2px dashed var(--border);padding:2rem;text-align:center;color:#9A8A6A;font-size:0.85rem;line-height:1.8;max-width:340px;}
+
+  /* ── GALLERY ── */
+  .gallery-header{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:0.75rem;flex-wrap:wrap;gap:0.5rem;}
+  .gallery-count{font-size:0.78rem;color:#9A8A6A;}
+  .gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:1rem;}
+  .gallery-item{position:relative;cursor:pointer;overflow:hidden;background:var(--border);aspect-ratio:4/3;}
+  .gallery-item img{width:100%;height:100%;object-fit:cover;transition:transform 0.35s ease;display:block;}
+  .gallery-item:hover img{transform:scale(1.04);}
+  .gallery-caption{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(26,18,8,0.82));color:var(--cream);padding:1.5rem 0.75rem 0.6rem;font-size:0.75rem;opacity:0;transition:opacity 0.25s;}
+  .gallery-item:hover .gallery-caption{opacity:1;}
+  .gallery-placeholder{aspect-ratio:4/3;background:#EDE6D4;border:2px dashed var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#B0A080;font-size:0.8rem;text-align:center;padding:1rem;line-height:1.8;gap:0.25rem;}
+
+  /* ── INTRO BOX ── */
+  .intro-box{background:var(--card-bg);border:1px solid var(--border);padding:1.5rem;margin-top:1rem;display:none;}
+  .intro-box.open{display:block;animation:fadeUp 0.25s ease;}
+  .intro-box textarea{width:100%;border:1.5px solid var(--border);background:#F0EAD8;padding:0.75rem;font-family:'DM Sans',sans-serif;font-size:0.85rem;color:var(--ink);resize:vertical;min-height:90px;outline:none;margin:0.75rem 0;}
+  .intro-box textarea:focus{border-color:var(--brass);}
+  .btn-send{background:var(--brass);color:var(--ink);border:none;padding:0.6rem 1.25rem;font-family:'DM Sans',sans-serif;font-size:0.85rem;font-weight:500;cursor:pointer;transition:background 0.2s;}
+  .btn-send:hover{background:var(--brass-light);}
+
+  /* ── LIGHTBOX ── */
+  .lightbox{display:none;position:fixed;inset:0;background:rgba(26,18,8,0.93);z-index:800;align-items:center;justify-content:center;padding:1.5rem;flex-direction:column;gap:1rem;}
+  .lightbox.open{display:flex;}
+  .lightbox img{max-width:90vw;max-height:76vh;object-fit:contain;border:2px solid var(--border);display:block;}
+  .lightbox-caption{color:#D4C9A8;font-size:0.85rem;text-align:center;max-width:600px;}
+  .lightbox-close{position:absolute;top:1.25rem;right:1.5rem;background:none;border:none;color:#A89878;font-size:1.5rem;cursor:pointer;z-index:1;}
+  .lightbox-close:hover{color:var(--cream);}
+  .lightbox-nav{display:flex;gap:1rem;}
+  .lb-nav-btn{background:rgba(255,255,255,0.08);border:1px solid var(--border);color:var(--cream);padding:0.4rem 1.2rem;cursor:pointer;font-size:0.85rem;font-family:'DM Sans',sans-serif;transition:background 0.2s;}
+  .lb-nav-btn:hover{background:rgba(184,134,11,0.3);}
+  .lb-counter{font-size:0.75rem;color:#7A6A50;text-align:center;}
+
+  /* ── TOAST ── */
+  .toast{position:fixed;bottom:2rem;left:50%;transform:translateX(-50%) translateY(80px);background:var(--ink);color:var(--cream);padding:0.75rem 1.5rem;font-size:0.85rem;border-left:3px solid var(--brass);z-index:9999;transition:transform 0.3s ease;pointer-events:none;white-space:nowrap;}
+  .toast.show{transform:translateX(-50%) translateY(0);}
+
+  footer{text-align:center;padding:1.5rem;font-size:0.75rem;color:#9A8A6A;letter-spacing:0.08em;text-transform:uppercase;border-top:1px solid var(--border);}
+
+  @media(max-width:600px){
+    .stats-bar{gap:1.5rem;}
+    .profile-hero{flex-direction:column;}
+    .gallery-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));}
+    .video-grid{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo" onclick="showDirectory()">
+    <span class="logo-r">R</span>
+    <span class="logo-text">The Randall Rolodex</span>
+  </div>
+  <button class="btn-login" onclick="showToast('Google login coming in the live version!')">Sign in with Google</button>
+</header>
+
+<!-- DIRECTORY -->
+<div class="page active" id="page-directory">
+  <div class="hero">
+    <h1>Know a <span>Guy</span>.<br>Be a Guy.</h1>
+    <p>The collective network of the Randall crew</p>
+  </div>
+  <div class="stats-bar">
+    <div class="stat"><div class="stat-num" id="total-count">12</div><div class="stat-label">Members</div></div>
+    <div class="stat"><div class="stat-num">6</div><div class="stat-label">Industries</div></div>
+    <div class="stat"><div class="stat-num">9</div><div class="stat-label">Cities</div></div>
+  </div>
+  <div class="controls">
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input class="search-input" type="text" id="search" placeholder="Search by name, skill, or company…" oninput="filterCards()">
+    </div>
+    <select class="filter-select" id="industry-filter" onchange="filterCards()">
+      <option value="">All Industries</option>
+      <option>Finance</option><option>Healthcare</option><option>Technology</option>
+      <option>Law</option><option>Engineering</option><option>Media</option>
+    </select>
+  </div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<!-- PROFILE PAGE -->
+<div class="page" id="page-profile">
+  <div class="profile-page" id="profile-content"></div>
+</div>
+
+<!-- LIGHTBOX -->
+<div class="lightbox" id="lightbox" onclick="closeLightboxOutside(event)">
+  <button class="lightbox-close" onclick="closeLightbox()">✕</button>
+  <img id="lb-img" src="" alt="">
+  <div class="lb-counter" id="lb-counter"></div>
+  <div class="lightbox-caption" id="lb-caption"></div>
+  <div class="lightbox-nav">
+    <button class="lb-nav-btn" onclick="lbNav(-1)">← Prev</button>
+    <button class="lb-nav-btn" onclick="lbNav(1)">Next →</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<footer>The Randall Rolodex · Private · Members Only</footer>
+
+<script>
+const avatarColors = ['#8B3A1A','#2A6496','#4A5E4A','#5A4A7A','#B8860B','#3A5A4A','#6A3A5A','#4A4A2A'];
+const industryColors = {Finance:'var(--brass)',Healthcare:'var(--sage)',Technology:'#2A6496',Law:'var(--rust)',Engineering:'#5A4A7A',Media:'#8B6914'};
+
+// Video type: 'youtube' | 'vimeo' | 'upload'
+// For youtube/vimeo: embedId = video ID
+// For upload: src = file path (in live version, an uploaded URL)
+const VIDEOS_SOPHIE = [
+  {type:'youtube', embedId:'dQw4w9WgXcQ', title:'Commercial Reel 2025',         desc:'Selected commercial and brand work — clients include Nike, Patagonia, and local LA studios.'},
+  {type:'vimeo',   embedId:'76979871',    title:'Short Film: "Between Frames"',  desc:'A 6-minute documentary shot on 16mm exploring light and shadow in the California desert.'},
+  {type:'youtube', embedId:'LXb3EKWsInQ', title:'Behind the Scenes — NBC Lot',  desc:'Day-in-the-life during production week on a primetime shoot.'},
+  {type:'youtube', embedId:'9bZkp7q19f0', title:'Portrait Session Timelapse',   desc:'Full timelapse of a studio portrait session from setup to final shot.'},
+];
+const VIDEOS_NAOMI = [
+  {type:'youtube', embedId:'dQw4w9WgXcQ', title:'Field Report: Capitol Hill',   desc:'Video dispatch from a week covering Senate hearings on data privacy legislation.'},
+  {type:'vimeo',   embedId:'148751763',   title:'Photo Essay: Campaign Trail',  desc:'Visual story from three months on the road covering the 2024 presidential primaries.'},
+  {type:'youtube', embedId:'LXb3EKWsInQ', title:'Interview: Investigative Process', desc:'Talking through how long-form investigative pieces come together from pitch to publish.'},
+];
+const VIDEOS_JAKE = [
+  {type:'youtube', embedId:'dQw4w9WgXcQ', title:'Tech Talk: Building at Scale',  desc:'A 10-minute walkthrough of how Stripe handles payments infrastructure at global scale.'},
+  {type:'vimeo',   embedId:'76979871',    title:'Side Project Demo — DevFlow',  desc:'Quick demo of a side project I built to streamline local dev environment setup.'},
+];
+
+const PHOTOS_SOPHIE = [
+  {src:'https://picsum.photos/seed/soph1/800/600',caption:'Golden Hour, Malibu — 2024'},
+  {src:'https://picsum.photos/seed/soph2/800/600',caption:'Street Series, Downtown LA — 2024'},
+  {src:'https://picsum.photos/seed/soph3/800/600',caption:'Portrait Study, Venice Beach — 2025'},
+  {src:'https://picsum.photos/seed/soph4/800/600',caption:'Architecture, Frank Gehry Building — 2023'},
+  {src:'https://picsum.photos/seed/soph5/800/600',caption:'Night Shoot, Hollywood — 2024'},
+  {src:'https://picsum.photos/seed/soph6/800/600',caption:'The Desert at Dusk, Joshua Tree — 2024'},
+  {src:'https://picsum.photos/seed/soph7/800/600',caption:'Fog Rolling In, Griffith Park — 2025'},
+  {src:'https://picsum.photos/seed/soph8/800/600',caption:'Long Exposure, Pacific Coast Hwy — 2025'},
+  {src:'https://picsum.photos/seed/soph9/800/600',caption:'Aerial Drone, Santa Monica Pier — 2024'},
+];
+const PHOTOS_NAOMI = [
+  {src:'https://picsum.photos/seed/naomi1/800/600',caption:'Capitol Hill, Winter Session — 2025'},
+  {src:'https://picsum.photos/seed/naomi2/800/600',caption:'Campaign Trail, Iowa — 2024'},
+  {src:'https://picsum.photos/seed/naomi3/800/600',caption:'White House Press Briefing — 2025'},
+  {src:'https://picsum.photos/seed/naomi4/800/600',caption:'Protest, Washington D.C. — 2024'},
+  {src:'https://picsum.photos/seed/naomi5/800/600',caption:'Monument at Twilight — 2023'},
+  {src:'https://picsum.photos/seed/naomi6/800/600',caption:'Georgetown in Snow — 2024'},
+  {src:'https://picsum.photos/seed/naomi7/800/600',caption:'Cherry Blossoms, Tidal Basin — 2024'},
+  {src:'https://picsum.photos/seed/naomi8/800/600',caption:'Lincoln Memorial, Dawn — 2025'},
+  {src:'https://picsum.photos/seed/naomi9/800/600',caption:'The Mall at Golden Hour — 2025'},
+  {src:'https://picsum.photos/seed/naomi10/800/600',caption:'Newsroom Late Night — 2023'},
+];
+
+const members = [
+  {name:"Marcus Webb",    initials:"MW",role:"Associate Analyst",      company:"Goldman Sachs",      industry:"Finance",    location:"New York, NY",     skills:["Investment Banking","Financial Modeling","Excel","M&A","Equity Research"],       bio:"Two years into banking at GS. Focused on tech M&A deals. Best resource for anything Wall Street — internships, interviews, or deal flow. Happy to make warm intros across the firm.", portfolio:null,                        photos:[],           videos:[],          color:0,headshot:'https://picsum.photos/seed/mw99/200/200'},
+  {name:"Priya Nair",     initials:"PN",role:"Medical Resident",        company:"UCSF Medical Center",industry:"Healthcare", location:"San Francisco, CA",skills:["Internal Medicine","Research","Clinical Trials","Patient Care","Grant Writing"],      bio:"Finishing up residency in internal medicine at UCSF. Your go-to for anything healthcare, med school advice, or Bay Area hospital networks.", portfolio:null,photos:[],videos:[],color:2,headshot:null},
+  {name:"Jake Torrance",  initials:"JT",role:"Software Engineer",       company:"Stripe",             industry:"Technology", location:"San Francisco, CA",skills:["Backend Dev","Python","APIs","Fintech","System Design","Go"],                       bio:"Building payments infrastructure at Stripe. Know the startup scene well. Happy to make intros at most Bay Area tech companies and review resumes for engineering roles.", portfolio:"https://jaketo.dev",photos:[],videos:VIDEOS_JAKE,color:1,headshot:null},
+  {name:"Camille Durant", initials:"CD",role:"Associate Attorney",      company:"Skadden, Arps",      industry:"Law",        location:"Chicago, IL",      skills:["Corporate Law","Contracts","Securities","Litigation Support","Due Diligence"],        bio:"BigLaw life in Chicago. Focus on corporate and securities law. Can help navigate law school apps, bar prep, or finding good counsel.", portfolio:null,photos:[],videos:[],color:3,headshot:null},
+  {name:"Deon Ellis",     initials:"DE",role:"Civil Engineer",          company:"AECOM",              industry:"Engineering",location:"Atlanta, GA",       skills:["Structural Design","AutoCAD","Infrastructure","Project Management","BIM"],            bio:"Working on major infrastructure projects across the Southeast. Know most of the big engineering and construction firms in the region. Passionate about sustainable urban design.", portfolio:null,photos:[],videos:[],color:4,headshot:null},
+  {name:"Sophie Crane",   initials:"SC",role:"Production Coordinator",  company:"NBC Universal",      industry:"Media",      location:"Los Angeles, CA",  skills:["Film & TV Production","Scheduling","Budgeting","Post-Production","Photography"],     bio:"Working my way up the production chain at NBCUniversal. Also a serious photographer and videographer — commercial, portrait, and documentary work. Explore the portfolio and reel below.", portfolio:"https://behance.net/sophiecrane",photos:PHOTOS_SOPHIE,videos:VIDEOS_SOPHIE,color:5,headshot:'https://picsum.photos/seed/sc77/200/200'},
+  {name:"Trevor Okafor",  initials:"TO",role:"Financial Advisor",       company:"Edward Jones",       industry:"Finance",    location:"Dallas, TX",        skills:["Wealth Management","Retirement Planning","Tax Strategy","Insurance","Estate Planning"],bio:"Helping people build financial plans that actually hold up. The guy to call for personal finance questions, not just industry stuff.", portfolio:null,photos:[],videos:[],color:0,headshot:null},
+  {name:"Amara Singh",    initials:"AS",role:"Nurse Practitioner",      company:"Northwell Health",   industry:"Healthcare", location:"New York, NY",      skills:["Primary Care","Pediatrics","Telehealth","Mental Health","Chronic Disease Mgmt"],     bio:"NP in New York covering primary care and pediatrics. Knows the NYC healthcare system inside and out. Great resource for navigating insurance and referrals.", portfolio:null,photos:[],videos:[],color:2,headshot:null},
+  {name:"Liam Chen",      initials:"LC",role:"Product Manager",         company:"Notion",             industry:"Technology", location:"Remote",            skills:["Product Strategy","User Research","Roadmapping","B2B SaaS","Data Analysis"],          bio:"PM at Notion working on enterprise features. Transitioned from engineering. Can help with breaking into tech, PM interviews, or startup ideas.", portfolio:"https://liamchen.co",photos:[],videos:[],color:1,headshot:null},
+  {name:"Bea Holloway",   initials:"BH",role:"Public Defender",         company:"Cook County PD",     industry:"Law",        location:"Chicago, IL",       skills:["Criminal Defense","Constitutional Law","Public Interest","Trial Advocacy","Appellate"],bio:"Public defender doing meaningful work in criminal justice. Great contact for anyone going the public service law route or interested in civil rights work.", portfolio:null,photos:[],videos:[],color:3,headshot:null},
+  {name:"Rafael Vega",    initials:"RV",role:"Mechanical Engineer",     company:"SpaceX",             industry:"Engineering",location:"Hawthorne, CA",     skills:["Aerospace","CAD/CAE","Propulsion","Materials Science","Thermal Systems"],             bio:"Working on propulsion systems at SpaceX. Knows the aerospace and defense hiring pipeline well. Will talk rockets with anyone, anytime, anywhere.", portfolio:null,photos:[],videos:[],color:7,headshot:null},
+  {name:"Naomi Park",     initials:"NP",role:"Journalist & Photographer",company:"The Atlantic",      industry:"Media",      location:"Washington, D.C.", skills:["Long-form Writing","Investigative Reporting","Photography","Editing","Pitching"],      bio:"Staff writer and photojournalist covering politics and culture. The photo and video portfolio below is a selection of field work from recent assignments.", portfolio:"https://naomipark.press",photos:PHOTOS_NAOMI,videos:VIDEOS_NAOMI,color:6,headshot:'https://picsum.photos/seed/np88/200/200'},
+];
+
+// ── Helpers ────────────────────────────────────────────────────
+function embedURL(v) {
+  if (v.type==='youtube') return `https://www.youtube.com/embed/${v.embedId}?rel=0&modestbranding=1`;
+  if (v.type==='vimeo')   return `https://player.vimeo.com/video/${v.embedId}?title=0&byline=0&portrait=0`;
+  return null;
+}
+function thumbURL(v) {
+  if (v.type==='youtube') return `https://img.youtube.com/vi/${v.embedId}/mqdefault.jpg`;
+  if (v.type==='vimeo')   return `https://picsum.photos/seed/v${v.embedId}/400/225`; // placeholder; real app fetches vimeo API
+  return null;
+}
+function sourceBadge(v) {
+  if (v.type==='youtube') return `<span class="video-source-badge badge-youtube">YouTube</span>`;
+  if (v.type==='vimeo')   return `<span class="video-source-badge badge-vimeo">Vimeo</span>`;
+  return `<span class="video-source-badge badge-upload">Uploaded</span>`;
+}
+
+// ── Directory ──────────────────────────────────────────────────
+function renderCards(list) {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  if (!list.length) { grid.innerHTML='<div class="empty">No members match your search.</div>'; return; }
+  list.forEach((m,i) => {
+    const idx = members.indexOf(m);
+    const card = document.createElement('div');
+    card.className='card'; card.dataset.industry=m.industry; card.style.animationDelay=`${i*0.06}s`;
+    const av = m.headshot
+      ? `<div class="avatar"><img src="${m.headshot}" alt="${m.name}" loading="lazy"></div>`
+      : `<div class="avatar" style="background:${avatarColors[m.color]}">${m.initials}</div>`;
+    const flags = [];
+    if (m.photos.length) flags.push('📷 Photos');
+    if (m.videos.length) flags.push('🎬 Videos');
+    const flagsHTML = flags.length ? `<div class="card-media-flags">${flags.map(f=>`<span class="media-flag">${f}</span>`).join('')}</div>` : '';
+    const extra = m.skills.length>3 ? `<span class="skill-tag">+${m.skills.length-3}</span>` : '';
+    card.innerHTML=`
+      <div class="card-header">${av}<div><div class="card-name">${m.name}</div><div class="card-role">${m.role} · ${m.company}</div></div></div>
+      <span class="card-industry">${m.industry}</span>
+      <div class="card-location">📍 ${m.location}</div>
+      <div class="skills-wrap">${m.skills.slice(0,3).map(s=>`<span class="skill-tag">${s}</span>`).join('')}${extra}</div>
+      ${flagsHTML}
+      <div class="card-footer">
+        <button class="btn-view" onclick="showProfile(${idx})">View Profile</button>
+        <button class="btn-intro-sm" onclick="event.stopPropagation();showToast('Intro request sent to ${m.name.split(' ')[0]}!')">Intro ✉</button>
+      </div>`;
+    grid.appendChild(card);
+  });
+}
+
+function filterCards() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const ind = document.getElementById('industry-filter').value;
+  const filtered = members.filter(m => {
+    const hit = !q||[m.name,m.role,m.company,m.location,...m.skills].some(v=>v.toLowerCase().includes(q));
+    return hit&&(!ind||m.industry===ind);
+  });
+  renderCards(filtered);
+  document.getElementById('total-count').textContent=filtered.length;
+}
+
+// ── Build video section HTML ───────────────────────────────────
+function buildVideoSection(m, idx) {
+  if (!m.videos.length) {
+    return `
+      <hr class="profile-divider">
+      <div class="section-label">Videos</div>
+      <div class="no-media-box">
+        <div style="font-size:1.5rem;margin-bottom:0.5rem">🎬</div>
+        No videos added yet.<br>
+        <span style="font-size:0.75rem;color:#B0A080">Members can embed YouTube/Vimeo links<br>or upload video files after signing in.</span>
+      </div>`;
+  }
+  const cards = m.videos.map((v,vi) => {
+    const thumb = thumbURL(v);
+    const embed = embedURL(v);
+    const mediaHTML = embed
+      ? `<div class="video-embed-wrap" id="vid-${idx}-${vi}-wrap" style="display:none">
+           <iframe src="" data-src="${embed}" allowfullscreen loading="lazy" title="${v.title}"></iframe>
+         </div>
+         <div class="video-thumb-wrap" id="vid-${idx}-${vi}-thumb" onclick="playVideo(${idx},${vi})">
+           <img src="${thumb}" alt="${v.title}" loading="lazy">
+           <div class="play-overlay"><div class="play-btn"><div class="play-icon"></div></div></div>
+         </div>`
+      : `<div class="video-upload-wrap"><video controls preload="metadata"><source src="${v.src}" type="video/mp4"></video></div>`;
+    return `
+      <div class="video-card">
+        ${mediaHTML}
+        <div class="video-meta">
+          <div class="video-title">${v.title}</div>
+          <div class="video-desc">${v.desc}</div>
+          ${sourceBadge(v)}
+        </div>
+      </div>`;
+  }).join('');
+  return `
+    <hr class="profile-divider">
+    <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:0.75rem;flex-wrap:wrap;gap:0.5rem;">
+      <div class="section-label" style="margin-bottom:0">Videos</div>
+      <div class="gallery-count">${m.videos.length} video${m.videos.length!==1?'s':''}</div>
+    </div>
+    <div class="video-grid">${cards}</div>`;
+}
+
+// Click thumbnail → swap in live iframe
+function playVideo(memberIdx, videoIdx) {
+  const thumb = document.getElementById(`vid-${memberIdx}-${videoIdx}-thumb`);
+  const wrap  = document.getElementById(`vid-${memberIdx}-${videoIdx}-wrap`);
+  if (!thumb||!wrap) return;
+  const iframe = wrap.querySelector('iframe');
+  if (iframe && iframe.dataset.src) { iframe.src = iframe.dataset.src; delete iframe.dataset.src; }
+  thumb.style.display='none';
+  wrap.style.display='block';
+}
+
+// ── Profile page ───────────────────────────────────────────────
+function showProfile(idx) {
+  const m = members[idx];
+  const col = industryColors[m.industry]||'var(--brass)';
+  const av = m.headshot
+    ? `<div class="profile-avatar"><img src="${m.headshot}" alt="${m.name}"></div>`
+    : `<div class="profile-avatar" style="background:${avatarColors[m.color]}">${m.initials}</div>`;
+  const extLink = m.portfolio
+    ? `<a class="profile-ext-link" href="${m.portfolio}" target="_blank">🔗 ${m.portfolio.replace('https://','')}</a>` : '';
+
+  const galleryHTML = m.photos.length
+    ? `<hr class="profile-divider">
+       <div class="gallery-header">
+         <div class="section-label" style="margin-bottom:0">Photos</div>
+         <div class="gallery-count">${m.photos.length} photos</div>
+       </div>
+       <div class="gallery-grid" style="margin-top:0.75rem">
+         ${m.photos.map((p,i)=>`
+           <div class="gallery-item" onclick="openLightbox(${idx},${i})">
+             <img src="${p.src}" alt="${p.caption}" loading="lazy">
+             <div class="gallery-caption">${p.caption}</div>
+           </div>`).join('')}
+         <div class="gallery-placeholder">📷<br>Upload more photos<br>after signing in</div>
+       </div>`
+    : `<hr class="profile-divider">
+       <div class="section-label">Photos</div>
+       <div class="no-media-box">
+         <div style="font-size:1.5rem;margin-bottom:0.5rem">📷</div>
+         No portfolio photos added yet.<br>
+         <span style="font-size:0.75rem;color:#B0A080">Members can upload photos after signing in.</span>
+       </div>`;
+
+  document.getElementById('profile-content').innerHTML = `
+    <button class="back-btn" onclick="showDirectory()">← Back to Directory</button>
+    <div class="profile-hero">
+      ${av}
+      <div class="profile-info">
+        <div class="profile-name">${m.name}</div>
+        <div class="profile-role-line">${m.role} · ${m.company}</div>
+        <span class="profile-industry-badge" style="color:${col};border-color:${col}">${m.industry}</span>
+        <div class="profile-meta">
+          <span>📍 ${m.location}</span>
+          ${extLink?`<span>${extLink}</span>`:''}
+        </div>
+        <div class="profile-actions">
+          <button class="btn-action-primary" onclick="toggleIntro()">✉ Request Intro</button>
+          <button class="btn-action-secondary" onclick="showToast('Email copied!')">Copy Email</button>
+        </div>
+        <div class="intro-box" id="intro-box">
+          <div class="section-label">Why do you want to connect with ${m.name.split(' ')[0]}?</div>
+          <textarea placeholder="Hey, I'm working on something in your space and would love to pick your brain…"></textarea>
+          <button class="btn-send" onclick="sendIntro('${m.name.split(' ')[0]}')">Send Request →</button>
+        </div>
+      </div>
+    </div>
+    <div class="section-label">About</div>
+    <div class="profile-bio">${m.bio}</div>
+    <div class="section-label">Skills & Expertise</div>
+    <div class="profile-skills-wrap">${m.skills.map(s=>`<span class="profile-skill-tag">${s}</span>`).join('')}</div>
+    ${buildVideoSection(m, idx)}
+    ${galleryHTML}`;
+
+  document.getElementById('page-directory').classList.remove('active');
+  document.getElementById('page-profile').classList.add('active');
+  window.scrollTo(0,0);
+  window._lbMemberIdx = idx;
+}
+
+function showDirectory() {
+  document.getElementById('page-profile').classList.remove('active');
+  document.getElementById('page-directory').classList.add('active');
+  window.scrollTo(0,0);
+}
+function toggleIntro() {
+  const box = document.getElementById('intro-box');
+  box.classList.toggle('open');
+  if (box.classList.contains('open')) box.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function sendIntro(name) {
+  document.getElementById('intro-box').classList.remove('open');
+  showToast(`Intro request sent to ${name}!`);
+}
+
+// ── Lightbox ───────────────────────────────────────────────────
+let lbIdx=0;
+function openLightbox(memberIdx,photoIdx){window._lbMemberIdx=memberIdx;lbIdx=photoIdx;updateLightbox();document.getElementById('lightbox').classList.add('open');document.body.style.overflow='hidden';}
+function updateLightbox(){const p=members[window._lbMemberIdx].photos;document.getElementById('lb-img').src=p[lbIdx].src;document.getElementById('lb-caption').textContent=p[lbIdx].caption;document.getElementById('lb-counter').textContent=`${lbIdx+1} / ${p.length}`;}
+function lbNav(dir){const n=members[window._lbMemberIdx].photos.length;lbIdx=(lbIdx+dir+n)%n;updateLightbox();}
+function closeLightbox(){document.getElementById('lightbox').classList.remove('open');document.body.style.overflow='';}
+function closeLightboxOutside(e){if(e.target===document.getElementById('lightbox'))closeLightbox();}
+document.addEventListener('keydown',e=>{
+  if(!document.getElementById('lightbox').classList.contains('open'))return;
+  if(e.key==='Escape')closeLightbox();
+  if(e.key==='ArrowLeft')lbNav(-1);
+  if(e.key==='ArrowRight')lbNav(1);
+});
+
+// ── Toast ──────────────────────────────────────────────────────
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800);}
+
+renderCards(members);
+</script>
+</body>
+</html>
